@@ -1,0 +1,25 @@
+{
+  "source": "https://github.com/qt/qt/tree/v4.8.6/src/declarative/qml/parser",
+  "tag": "v4.8.6",
+  "purpose": "Host-only Qt4 grammar regression check; not linked or shipped in BAR",
+  "parser_sources_modified": false,
+  "host_compatibility": "Qt5 Core containers; QApplication include redirected to QCoreApplication; qMalloc/qFree/qRealloc mapped to C allocators using compile definitions",
+  "files": {
+    "qdeclarativejsast.cpp": "abad2f199ba39fca2830a69d187a5e3e19ea8377b2ef9ee57752a949e70e7dfa",
+    "qdeclarativejsastfwd_p.h": "7dcbeb90efe30f3e469627622567f480c1b260961c65dad3e23e3eb818b573a3",
+    "qdeclarativejsastvisitor.cpp": "571c66e97ba31019bda4efe164355c804b640a5d8948e4608a07869d69881392",
+    "qdeclarativejsastvisitor_p.h": "580473e269ff7394c6b414fa5b08366cc4e29a82d70a6124051ee2a72fa1cde7",
+    "qdeclarativejsast_p.h": "d1f1caf2fceda73e1c310996a03005ac34a7f1f43120d8d5b28992ebada6fb38",
+    "qdeclarativejsengine_p.cpp": "b28543e2ee7609d65d3247a6bdc68477f591c5c7d14a7d22fa5ca71f78e0b2a9",
+    "qdeclarativejsengine_p.h": "959d2733c32f4b7ce93bbf193c1d92ef8fbf568f133349115666cacb0ef2780f",
+    "qdeclarativejsglobal_p.h": "9e7c855441f624a7b8bd7ade7c334f67ecf4fcabba4bbe42a2cfb7698b3c9e74",
+    "qdeclarativejsgrammar.cpp": "02e80c2136eada7b90e3ddf866daf729858b00dffe5cd2220ac5af41d874610e",
+    "qdeclarativejsgrammar_p.h": "e9eddb1349d379cddc00866faeaa8583abf6998ba1c24a385b6478a1b9b8188d",
+    "qdeclarativejslexer.cpp": "19f851ae86d466df0b35f5745b4737ac7029dc15857bddde622d4750f0517eb2",
+    "qdeclarativejslexer_p.h": "f3c471ca982687bdb916032c4a705085787f72b839d27eacfe19520d28ffad40",
+    "qdeclarativejsmemorypool_p.h": "9bb0f6368bec334936582002ab546a96b18f01e38240c6de805997aac7afbb47",
+    "qdeclarativejsnodepool_p.h": "f6d32b0eb8237dbfd7ec6aac860247d862f804ab8f40211dab581e4a5a0b3ab8",
+    "qdeclarativejsparser.cpp": "65e89ed86d8aa669db8d89cc441c04b68d2651f06356b5628475f221f3306476",
+    "qdeclarativejsparser_p.h": "f17b60f9ac6ed3ed7780683b87653efa65d717531bdadd52ce468b054f7ddc95"
+  }
+}

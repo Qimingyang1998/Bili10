@@ -1,0 +1,32 @@
+# Generated artifacts and local development state
+/outputs/
+/native/build*/
+**/__pycache__/
+*.pyc
+*.log
+*.bar
+*.zip
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.env
+.env.*
+!.env.example
+
+# Device/account data and private keys
+**/data/
+*.cookies
+*.p12
+*.pfx
+*.pem.key
+*.csj
+*.csk
+*.keystore
+**/login-qr-*
+**/session.*
+scripts/usb-route-backup.json
+
+# Locally supplied deployment binaries
+/tools/*.jar
+/tools/*.exe

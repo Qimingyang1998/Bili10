@@ -1,0 +1,32 @@
+name: Native client checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build host check tools
+        run: docker build -t bili10-host-tests:qt5 -f tools/qt4-qml-parser/Dockerfile .
+      - name: Qt4 QML grammar
+        run: >-
+          docker run --rm --mount type=bind,source="$PWD",target=/src,readonly
+          bili10-host-tests:qt5 sh -c
+          'cmake -S /src/tools/qt4-qml-parser -B /tmp/qml4 && cmake --build /tmp/qml4 -j2 && ctest --test-dir /tmp/qml4 --output-on-failure'
+      - name: API, lifecycle, keyboard and Range tests
+        run: >-
+          docker run --rm --mount type=bind,source="$PWD",target=/src,readonly
+          bili10-host-tests:qt5 sh -c
+          'cmake -S /src/native/tests -B /tmp/tests && cmake --build /tmp/tests -j2 && ctest --test-dir /tmp/tests --output-on-failure'
+      - name: QML player control logic
+        run: >-
+          docker run --rm --mount type=bind,source="$PWD",target=/src,readonly
+          bili10-host-tests:qt5 node /src/tests/player-controls-test.js

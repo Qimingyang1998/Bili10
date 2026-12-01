@@ -1,0 +1,8 @@
+CA certificates: https://curl.se/ca/cacert.pem
+Source description: https://curl.se/docs/caextract.html
+Mozilla CA store converted by curl; retrieved 2026-11-30.
+SHA256: 427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285
+118 certificates; source release 2026-11-05.
+Licensed under the Mozilla Public License 2.0:
+https://www.mozilla.org/MPL/2.0/
+This bundle is used only by Bili10; it does not alter the phone's system trust store.

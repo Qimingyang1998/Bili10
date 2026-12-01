@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.20)
+project(bili10 LANGUAGES C CXX)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/arm/o.le-v7-g")
+include(BB10Qt4)
+qt4_wrap_cpp(MOC_SOURCES src/controller.h src/account.h src/webimage.h src/mediasource.h src/coverworker.h src/seekrepeater.h src/asyncplayer.h)
+add_executable(bili10 src/main.cpp src/controller.cpp src/biliapi.cpp src/account.cpp src/webimage.cpp src/mediasource.cpp src/coverworker.cpp src/seekrepeater.cpp src/asyncplayer.cpp vendor/qrcodegen.c ${MOC_SOURCES})
+target_include_directories(bili10 PRIVATE src vendor)
+target_link_libraries(bili10 PRIVATE bbcascades bbmultimedia bbdata QtDeclarative QtScript QtSvg QtSql sqlite3 z QtXmlPatterns QtGui QtNetwork socket QtCore)
