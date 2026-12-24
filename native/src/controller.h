@@ -19,6 +19,7 @@
 #include "mediasource.h"
 #include "coverworker.h"
 #include "seekrepeater.h"
+#include "discussion.h"
 class Controller : public QObject {
     Q_OBJECT
     Q_PROPERTY(QString status READ status NOTIFY changed)
@@ -37,7 +38,7 @@ class Controller : public QObject {
     Q_PROPERTY(int feedIndex READ feedIndex NOTIFY changed)
     Q_PROPERTY(int itemCount READ itemCount NOTIFY changed)
 public:
-    explicit Controller(QObject *parent = 0);
+    explicit Controller(QObject *parent = 0, bool passport = false);
     ~Controller();
     QString status() const { return m_status; }
     bool busy() const { return m_reply != 0 || m_waitingStream; }
@@ -48,6 +49,7 @@ public:
     CoverWorker *coverWorker() const { return m_coverWorker; }
     Q_INVOKABLE void selectFeed(int index);
     Q_INVOKABLE void more();
+    Q_INVOKABLE void accountFeed(int index);
     Q_INVOKABLE void showHistory();
     Q_INVOKABLE void showRecent();
     Q_INVOKABLE void cloudHistory(bool more = false);
@@ -76,11 +78,19 @@ public:
     Q_INVOKABLE void load(const QString &text);
     Q_INVOKABLE void playPart(int index, int quality = 16, bool downloadFirst = false);
     Q_INVOKABLE void cancel();
+    Q_INVOKABLE bool compactGrid() const { return m_settings.value("compactGrid", false).toBool(); }
+    Q_INVOKABLE void saveGrid(bool compact) { m_settings.setValue("compactGrid", compact); }
+    Q_INVOKABLE void back();
+    Q_INVOKABLE void showKeys() { stopSeekHold(); emit keysRequested(); }
+    Q_INVOKABLE void refreshList();
 signals:
+    void keysRequested();
+    void homeVisible();
     void changed();
     void listChanged();
     void videoReady();
     void mediaReady();
+    void qualityResolved(int requested, int actual, QVariantList formats, QVariantList accepted);
     void configureStream(const QUrl &url, qint64 size, const QString &key, uint serial);
     void stopStream();
     void pauseCovers(bool paused);
@@ -114,7 +124,9 @@ private:
     void download(const QUrl &url);
     void remember(const QVariantMap &video);
     void trimCache();
+    const bool m_passport;
     QNetworkAccessManager m_network;
+    Discussion m_discussion;
     bb::cascades::ArrayDataModel m_model;
     SeekRepeater m_seekRepeater;
     QThread m_streamThread, m_coverThread;

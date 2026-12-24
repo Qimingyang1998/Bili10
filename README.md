@@ -3,13 +3,13 @@
 [![Checks](https://github.com/Qimingyang1998/Bili10/actions/workflows/checks.yml/badge.svg)](https://github.com/Qimingyang1998/Bili10/actions/workflows/checks.yml)
 [![Release](https://img.shields.io/github/v/release/Qimingyang1998/Bili10)](https://github.com/Qimingyang1998/Bili10/releases/latest)
 
-适配 BlackBerry Q10 的 BB10 原生哔哩哔哩客户端，使用 Cascades、C++ 和 QML。
+BB10 原生哔哩哔哩客户端，使用 Cascades、C++ 和 QML。源码在 BlackBerry Passport（1440×1440）上启用独立界面，其他屏幕沿用 Q10 布局。
 
 手机直接访问 B 站接口与视频 CDN，日常使用不需要电脑或外部网关。播放器的本机回环缓冲通道随应用运行。
 
 ## 下载与安装
 
-在 [Releases](https://github.com/Qimingyang1998/Bili10/releases/latest) 下载 `Bili10-0.7.0-direct.bar`。当前应用版本为 **0.7.0.11**。
+在 [Releases](https://github.com/Qimingyang1998/Bili10/releases/latest) 下载 `Bili10-0.7.0-direct.bar`。该发行包版本为 **0.7.0.11**，不含以下 Passport 源码改动。
 
 该 BAR 是未签名的开发包，需要设备具备安装自制原生应用的条件。仅开启开发模式不等于满足签名要求；`881 no debug token found` 是设备调试令牌/签名条件未满足，并非视频网络错误。
 
@@ -30,7 +30,26 @@
 
 推荐来自 B 站网页接口，账号标识必须与登录会话一致；不会将游客或热门内容显示为个人推荐。排序可能与官方手机App不同。
 
-## 实体键盘
+## Passport 方屏界面
+
+从源码构建后按屏幕像素尺寸自动选择界面。Passport 首页右滑或点左上角图标打开原生频道侧栏。顶部下滑菜单提供搜索、刷新、账号、布局设置和快捷键一览。可在双列大封面和三列紧凑布局间切换，应用会记住选择。
+
+| 场景 | 快捷键与操作 |
+| --- | --- |
+| 首页 | S 侧栏，空格搜索，回车提交，Esc 收起。输入期间字母交给输入法 |
+| 频道 | W 推荐，P 热门，F 收藏，D 关注动态，H 历史，L 本机最近，M 我的 |
+| 列表 | R 刷新，N 更多，T 到顶，B 到底，X 取消加载。触摸键盘上下滑动滚动列表 |
+| 账号 | 未登录时进入页面获取二维码，R 刷新或检查登录，M 返回 |
+| 播放 | 空格播放或暂停，F 或轻点画面切换等比全屏，I 简介。A/D 跳 15 秒并支持长按，Q/P 跳 10 秒 |
+| 评论 | C 展开或关闭，点热门或最新切换排序，N 加载下一页，点有回复的评论查看楼中楼，Esc 逐层返回 |
+| 弹幕 | B 开关，默认关闭。显示在视频上方两行，暂停、跳转时清屏，切换分集后重新加载 |
+| 帮助 | Z 打开快捷键一览，按任意键关闭 |
+
+Passport 默认请求 720P，可选 360P、480P 和 1080P。仅在接口报告对应格式时追加 1440P 或 2160P。界面按服务端实际返回的画质更新，播放仍受片源、账号权限、单段 MP4 和设备解码能力限制。
+
+评论仅供阅读，每个列表最多约 400 条。弹幕读取当前分集的 XML 列表，每秒最多取一条，同屏最多两条，密集时会跳过部分弹幕。两项按需请求，失败不停止播放。
+
+## Q10 实体键盘
 
 | 按键 | 操作 |
 | --- | --- |
@@ -83,7 +102,7 @@ docker run --rm --mount "type=bind,source=$PWD,target=/src,readonly" bili10-host
 
 ## 当前限制
 
-- 仅支持可取得单段H.264 MP4的普通视频；未实现DASH合流、弹幕、评论和直播。
+- 仅支持可取得单段H.264 MP4的普通视频；未实现 DASH 合流和直播。Q10 界面暂不显示弹幕和评论。
 - 收藏目前读取第一个收藏夹；观看历史只读取，未实现播放心跳上传。
 - 列表最多保留400条元数据；本机最近记录50条；分块缓存128MiB、封面缓存20MiB。
 - 登录Cookie保存在应用私有目录；退出本机登录会清除本地会话。
@@ -93,7 +112,8 @@ docker run --rm --mount "type=bind,source=$PWD,target=/src,readonly" bili10-host
 
 ```text
 native/src/                 原生业务、后台播放器、网络与缓存
-native/assets/              Cascades界面、证书与图标
+native/assets/              Q10 界面、证书与图标
+native/assets/passport/     Passport 界面和图标，图标由 scripts/icons.c 生成
 native/tests/               主机C++与传输测试
 scripts/                    构建、校验、安装及开发探测
 tests/                      QML播放控制回归

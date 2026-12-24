@@ -16,6 +16,8 @@ target_link_libraries(qml4check PRIVATE Qt5::Core)
 target_compile_definitions(qml4check PRIVATE qMalloc=malloc qRealloc=realloc qFree=free)
 target_compile_options(qml4check PRIVATE -Wno-deprecated-declarations -include cstdlib)
 enable_testing()
+file(GLOB PASSPORT_QML "${CMAKE_CURRENT_SOURCE_DIR}/../../native/assets/passport/*.qml")
+add_test(NAME qt4_passport_pages COMMAND qml4check ${PASSPORT_QML})
 add_test(NAME qt4_qml_pages COMMAND qml4check
     "${CMAKE_CURRENT_SOURCE_DIR}/../../native/assets/main.qml"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../native/assets/VideoPage.qml"

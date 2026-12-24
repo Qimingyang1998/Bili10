@@ -3,7 +3,14 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const assert = require('assert');
-const source = fs.readFileSync(path.join(__dirname, '../native/assets/VideoPage.qml'), 'utf8');
+for (const layout of ['', 'passport']) {
+    checkPlayer(fs.readFileSync(path.join(__dirname, '../native/assets', layout, 'VideoPage.qml'), 'utf8'));
+}
+require('./passport-keys-test');
+require('./danmu-test');
+require('./quality-test');
+
+function checkPlayer(source) {
 function body(marker) {
     const offset = source.indexOf(marker);
     assert(offset >= 0, 'Missing QML handler: ' + marker);
@@ -19,7 +26,7 @@ function body(marker) {
 const calls = [];
 let stopped = 0;
 const context = {
-    pendingSeek: -1, seekPendingUntil: 0, scrubbing: false, syncingSlider: false, initializing: false,
+    discussion: {enabled:false}, pendingSeek: -1, seekPendingUntil: 0, scrubbing: false, syncingSlider: false, initializing: false,
     Date, Math, Number, playbackStatus: {text: ''}, bili: {stopSeekHold() { ++stopped; }},
     player: {
         position: 10000, duration: 120000, seekable: true,
@@ -75,3 +82,4 @@ assert.strictEqual(context.pendingSeek, -1);assert.strictEqual(stopped, 2);
 assert.strictEqual(slider,60000);assert.strictEqual(slider,context.displayPosition);
 assert(context.playbackStatus.text.includes('7'));
 console.log('PASS keyboard thumb/digit alignment, cumulative targets, delayed confirmation, drag handoff, error rollback, bounds and feedback suppression');
+}

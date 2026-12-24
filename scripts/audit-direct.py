@@ -32,6 +32,11 @@ with zipfile.ZipFile(bar) as archive:
         content = archive.read(name)
         assert b'169.254.' not in content and b':8810' not in content
         assert '网关地址'.encode() not in content
+    for page in ['main','AccountPage','AccountTile','IconTap','KeyGuide','PassportKeys','VideoPage','CommentPanel','BulletLane']:
+        assert archive.read('native/assets/passport/' + page + '.qml'), 'Missing Passport page: ' + page
+    assert b'TabbedPane {' in archive.read('native/assets/passport/main.qml')
+    assert b'CommentPanel {' in archive.read('native/assets/passport/VideoPage.qml')
+    assert b'/x/v1/dm/list.so' in elf and b'/x/v2/reply/wbi/main' in elf
     main = archive.read('native/assets/main.qml')
     assert b'videoPage' not in main and b'accountPage' not in main and b'createPage(' not in main, 'QML page-object cache regression'
     assert b'bili.openAccount()' in main and b'onClicked:' in main, 'Native account button missing'

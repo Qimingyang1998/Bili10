@@ -20,8 +20,8 @@
 static const qint64 MaxVideoBytes = 256LL * 1024 * 1024;
 static const char UserAgent[] = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
-Controller::Controller(QObject *parent)
-    : QObject(parent), m_network(this), m_model(this), m_seekRepeater(this), m_streamWorker(0), m_coverWorker(0),
+Controller::Controller(QObject *parent, bool passport)
+    : QObject(parent), m_passport(passport), m_network(this), m_discussion(&m_network), m_model(this), m_seekRepeater(this), m_streamWorker(0), m_coverWorker(0),
       m_streamSerial(0), m_waitingStream(false), m_downloadFirst(false), m_hasMore(false), m_feedIndex(0),
       m_recommendFreshIndex(0), m_recommendReloadPending(false),
       m_reply(0), m_settings("Bili10", "Bili10"),
@@ -103,6 +103,12 @@ void Controller::more(){
     else if(m_listOperation==Recommendations)recommendations(true);
     else if(m_listOperation==Dynamics)dynamics(true);else if(m_listOperation==FavoriteItems)favorites(true);else if(m_listOperation==CloudHistory)cloudHistory(true);
 }
+void Controller::accountFeed(int index)
+{
+    if (index < 1 || index > 4 || !m_navigation || m_navigation->top() != m_accountPage.data()) return;
+    m_navigation->pop();
+    selectFeed(index);
+}
 void Controller::showHistory(){if(m_navigation && m_navigation->top()==m_accountPage.data())m_navigation->pop();selectFeed(1);}
 void Controller::showRecent(){if(m_navigation && m_navigation->top()==m_accountPage.data())m_navigation->pop();selectFeed(4);}
 void Controller::cloudHistory(bool more){
@@ -137,8 +143,9 @@ void Controller::accountChanged()
 bb::cascades::Page *Controller::createPage(const QString &file)
 {
     if (file != "VideoPage.qml" && file != "AccountPage.qml") return 0;
-    bb::cascades::QmlDocument *document = bb::cascades::QmlDocument::create("asset:///" + file).parent(this);
+    bb::cascades::QmlDocument *document = bb::cascades::QmlDocument::create((m_passport ? "asset:///passport/" : "asset:///") + file).parent(this);
     document->setContextProperty("bili", this);
+    document->setContextProperty("discussion", &m_discussion);
     if (m_account) document->setContextProperty("account", m_account);
     bb::cascades::Page *page = document->createRootObject<bb::cascades::Page>();
     if (!page) {
@@ -182,15 +189,29 @@ void Controller::openAccount()
     if (!m_accountPage) m_accountPage = createPage("AccountPage.qml");
     if (m_accountPage && m_navigation->top() != m_accountPage.data()) m_navigation->push(m_accountPage.data());
 }
+void Controller::back()
+{
+    if (m_navigation && (m_navigation->top() == m_videoPage.data() ||
+                         m_navigation->top() == m_accountPage.data()))
+        m_navigation->pop();
+}
+void Controller::refreshList()
+{
+    if (busy()) return;
+    if (m_listOperation == Search) search(m_keyword, false);
+    else selectFeed(m_feedIndex);
+}
 void Controller::pagePopped(bb::cascades::Page *page)
 {
     stopSeekHold();
-    if(page==m_videoPage.data())emit pauseCovers(false);
+    if(page==m_videoPage.data()){ m_discussion.clearVideo(); emit pauseCovers(false); }
     if (page) QMetaObject::invokeMethod(page, "stopPlayback", Qt::DirectConnection);
+    emit homeVisible();
     if (m_recommendReloadPending && m_feedIndex == 0 && !busy()) recommendations(false);
 }
 void Controller::pagePushed(bb::cascades::Page *page)
 {
+    if (m_passport && page == m_accountPage.data() && m_account) QMetaObject::invokeMethod(m_account, "enterPage");
     if(page==m_videoPage.data() && m_autoPlayPending){m_autoPlayPending=false;QMetaObject::invokeMethod(page,"playSelection",Qt::DirectConnection);}
 }
 void Controller::videoKeyEvent(bb::cascades::KeyEvent *event)
@@ -319,10 +340,12 @@ void Controller::load(const QString &text)
 void Controller::playPart(int index, int quality, bool downloadFirst)
 {
     if (busy() || index < 0 || index >= m_parts.size()) return;
-    if (quality != 16 && quality != 32) return;
+    if (!m_passport && quality != 16 && quality != 32) return;
+    if (quality <= 0 || quality > 255) return;
     stopMedia();m_downloadFirst=downloadFirst;m_part = index; m_quality = quality; m_media.clear();
     const QString cid = m_parts.at(index).toMap().value("cid").toString();
     if (!QRegExp("[1-9][0-9]{0,18}").exactMatch(cid) || cid.toLongLong()<=0) { fail(QString::fromUtf8("视频分P标识无效")); return; }
+    m_discussion.setPart(cid);
     m_cachePath = QFileInfo(QString("data/video-cache/%1-%2-%3.mp4").arg(m_bvid, cid).arg(quality)).absoluteFilePath();
     if (QFileInfo(m_cachePath).size() > 0) {
         m_media = QUrl::fromLocalFile(m_cachePath).toString();
@@ -347,7 +370,7 @@ void Controller::sendApi()
         url.setPath("/x/player/wbi/playurl");
         args["bvid"] = m_bvid; args["cid"] = m_parts.at(m_part).toMap().value("cid").toString();
         args["qn"] = QString::number(m_quality); args["fnval"] = "1"; args["fnver"] = "0";
-        args["platform"] = "html5"; args["high_quality"] = "0";
+        args["platform"] = "html5"; args["high_quality"] = m_quality >= 64 ? "1" : "0"; if (m_passport) args["fourk"] = "1";
     } else if (m_pending == Dynamics) {
         url.setPath("/x/polymer/web-dynamic/v1/feed/all");url.addQueryItem("type","video");
         if (!m_offset.isEmpty())url.addQueryItem("offset",m_offset);
@@ -466,6 +489,7 @@ void Controller::finished()
         const QString image = QFileInfo(QUrl(keys.value("img_url").toString()).path()).baseName();
         const QString sub = QFileInfo(QUrl(keys.value("sub_url").toString()).path()).baseName();
         m_key = BiliApi::mixinKey(image, sub);
+        m_discussion.setKey(m_key);
         if (m_key.isEmpty()) { fail(QString::fromUtf8("无法获取 B 站签名参数，请稍后重试")); return; }
         m_keyTime = QDateTime::currentDateTime().toTime_t(); sendApi(); return;
     }
@@ -551,6 +575,7 @@ void Controller::finished()
     } else if (completed == Details) {
         if (data.value("bvid").toString() != m_bvid) { fail(QString::fromUtf8("未取得视频详情")); return; }
         m_title = BiliApi::plainText(data.value("title").toString());
+        m_discussion.setVideo(data.value("aid").toString());
         m_author = data.value("owner").toMap().value("name").toString();
         m_cover = data.value("pic").toString();
         m_description = BiliApi::plainText(data.value("desc").toString()); m_parts = data.value("pages").toList();
@@ -567,6 +592,13 @@ void Controller::finished()
         const QVariantList backups = stream.value("backup_url").toList();
         for (int i = 0; media.isEmpty() && i < backups.size(); ++i) media = BiliApi::secureMediaUrl(backups.at(i).toString());
         if (media.isEmpty()) { fail(QString::fromUtf8("没有可用的 HTTPS 视频地址")); return; }
+        const int actual = data.value("quality").toInt();
+        if (m_passport && actual <= 0) { fail(QString::fromUtf8("无法确认实际画质")); return; }
+        if (m_passport) {
+            const QString cid = m_parts.at(m_part).toMap().value("cid").toString();
+            m_cachePath = QFileInfo(QString("data/video-cache/%1-%2-%3.mp4").arg(m_bvid, cid).arg(actual)).absoluteFilePath();
+            emit qualityResolved(m_quality, actual, data.value("support_formats").toList(), data.value("accept_quality").toList());
+        }
         if(!m_downloadFirst && stream.value("size").toLongLong()>0){
             m_waitingStream=true;const QString key=m_bvid+"-"+m_parts.at(m_part).toMap().value("cid").toString()+"-"+data.value("quality").toString();
             emit configureStream(media,stream.value("size").toLongLong(),key,++m_streamSerial);

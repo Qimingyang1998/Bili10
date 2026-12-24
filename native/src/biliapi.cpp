@@ -139,7 +139,7 @@ QByteArray BiliApi::preserveContentIds(const QByteArray &json)
 {
     // Keep large integer IDs out of QVariant's floating-point conversion path.
     QString text = QString::fromUtf8(json);
-    text.replace(QRegExp("(\"(?:cid|max|view_at|oid)\"\\s*:\\s*)([0-9]+)(\\s*[,}])"), "\\1\"\\2\"\\3");
+    text.replace(QRegExp("(\"(?:cid|max|view_at|oid|aid|rpid)\"\\s*:\\s*)([0-9]+)(\\s*[,}])"), "\\1\"\\2\"\\3");
     return text.toUtf8();
 }
 
